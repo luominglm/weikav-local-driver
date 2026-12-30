@@ -217,7 +217,7 @@ export const SettingsView = {
         </section>
 
         <section class="panel set-panel about">
-          <div class="panel-head"><h3>${ICONS.info}<span>关于</span></h3><span class="muted">v1.4.4 · 本地运行</span></div>
+          <div class="panel-head"><h3>${ICONS.info}<span>关于</span></h3><span class="muted">v1.4.5 · 本地运行</span></div>
           <div class="about-grid">
             <div><span class="k">运行方式</span><span class="v">本地静态页面 + 本机 Node 静态服务，浏览器 WebHID 直接与键盘通信；桌面版托盘常驻，输入统计在本机监听键盘按键次数（不记录具体按键）</span></div>
             <div><span class="k">网络</span><span class="v">不发起任何外部请求；设备授权信息由浏览器保存在本地</span></div>
