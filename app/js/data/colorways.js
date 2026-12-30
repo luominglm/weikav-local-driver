@@ -204,5 +204,38 @@ export const COLORWAYS = {
    "name": "阳极咖金",
    "image": "assets/keyboards/colors/max102/max102-07.jpg"
   }
+ ],
+ // Lucky65 V3：官方 6 配色（zol 官方宣传图裁剪，2026-12 下载）
+ "lucky65v3": [
+  {
+   "id": "lucky65v3-01",
+   "name": "阳极黑",
+   "image": "assets/keyboards/colors/lucky65v3/lucky65v3-01.jpg"
+  },
+  {
+   "id": "lucky65v3-02",
+   "name": "阳极银",
+   "image": "assets/keyboards/colors/lucky65v3/lucky65v3-02.jpg"
+  },
+  {
+   "id": "lucky65v3-03",
+   "name": "阳极红",
+   "image": "assets/keyboards/colors/lucky65v3/lucky65v3-03.jpg"
+  },
+  {
+   "id": "lucky65v3-04",
+   "name": "电泳奶白",
+   "image": "assets/keyboards/colors/lucky65v3/lucky65v3-04.jpg"
+  },
+  {
+   "id": "lucky65v3-05",
+   "name": "电泳粉",
+   "image": "assets/keyboards/colors/lucky65v3/lucky65v3-05.jpg"
+  },
+  {
+   "id": "lucky65v3-06",
+   "name": "电泳白",
+   "image": "assets/keyboards/colors/lucky65v3/lucky65v3-06.jpg"
+  }
  ]
 };
