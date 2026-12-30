@@ -5953,7 +5953,7 @@ export const DEVICE_PROFILES = [
   "vid": 13357,
   "pid": 58679,
   "transport": "usb",
-  "image": null,
+  "image": "assets/keyboards/MAX102.png",
   "via": true,
   "viaKey": "13357_58679",
   "keyCount": 101,
