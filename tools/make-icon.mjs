@@ -150,4 +150,6 @@ const entries = sizes.map((size) => ({ size, png: renderIcon(size, { padding: si
 fs.writeFileSync(path.join(OUT, 'icon.ico'), makeIco(entries));
 fs.writeFileSync(path.join(OUT, 'icon.png'), entries[entries.length - 1].png);
 fs.writeFileSync(path.join(OUT, 'tray.png'), entries[sizes.indexOf(32)].png);
-console.log('icon.ico / icon.png / tray.png written to', OUT);
+// macOS icns 源图：electron-builder 要求 ≥512px，用 1024 保证 Retina 质量
+fs.writeFileSync(path.join(OUT, 'icon-1024.png'), renderIcon(1024, { padding: 0.04 }));
+console.log('icon.ico / icon.png / tray.png / icon-1024.png written to', OUT);

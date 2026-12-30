@@ -539,11 +539,14 @@ function createTray() {
   tray.setToolTip(tooltipText());
   lastTooltip = tooltipText();
   tray.setContextMenu(buildMenu());
-  tray.on('click', () => {
-    if (mainWindow && mainWindow.isVisible() && mainWindow.isFocused()) mainWindow.hide();
-    else showWindow();
-  });
-  tray.on('double-click', () => showWindow());
+  // macOS：设置了上下文菜单后左键即弹出菜单，click 事件与菜单行为冲突，仅 Windows/Linux 做点击切换
+  if (process.platform !== 'darwin') {
+    tray.on('click', () => {
+      if (mainWindow && mainWindow.isVisible() && mainWindow.isFocused()) mainWindow.hide();
+      else showWindow();
+    });
+    tray.on('double-click', () => showWindow());
+  }
 }
 
 /* ---------- WebHID 授权（Electron 没有浏览器弹窗，直接选择维咖键盘） ---------- */
@@ -555,7 +558,7 @@ function setupHidPermission() {
   ses.on('select-hid-device', (event, details, callback) => {
     event.preventDefault();
     const list = details.deviceList || [];
-    const isWeikav = (d) => Number(d.vendorId) === 0x0c45 || String(d.vendorId).toLowerCase() === '0c45';
+    const isWeikav = (d) => [0x0c45, 0x342d].includes(Number(d.vendorId)) || ['0c45', '342d'].includes(String(d.vendorId).toLowerCase());
     const pick = list.find(isWeikav) || list[0];
     callback(pick ? pick.deviceId : '');
   });
@@ -636,6 +639,10 @@ if (!gotLock) {
   });
 
   app.on('before-quit', () => { quitting = true; });
+  // macOS：点击 Dock 图标唤起窗口（窗口全关后应用仍驻留）
+  app.on('activate', () => {
+    if (process.platform === 'darwin' && !quitting) showWindow();
+  });
   app.on('window-all-closed', () => {
     // 托盘常驻：窗口只是隐藏时不退出；真退出走 quitApp()
     if (quitting) app.quit();
