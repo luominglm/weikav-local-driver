@@ -5875,5 +5875,70 @@ export const DEVICE_PROFILES = [
    "defaultPollSec": 60
   },
   "status": "ready"
+ },
+ // ---- QMK VIA 协议设备（usagePage 0xFF60/usage 0x61，走 app/js/core/via-session.js）----
+ // VID 13357 = 0x342D（乐壳方案）；PID/键数来自官方专驱 weikavnut65/108.hsgaming.cn 内嵌 VIA 定义
+ {
+  "id": "weikav-nut65-via-usb",
+  "brand": "WEIKAV",
+  "model": "NUT65",
+  "displayName": "NUT65 · USB 有线",
+  "vid": 13357,
+  "pid": 58650,
+  "transport": "usb",
+  "image": null,
+  "via": true,
+  "viaKey": "13357_58650",
+  "keyCount": 67,
+  "capabilities": {
+   "battery": false,
+   "lighting": true,
+   "keymap": true,
+   "macros": false,
+   "advancedKeys": false
+  },
+  "status": "ready"
+ },
+ {
+  "id": "weikav-nut108-via-usb",
+  "brand": "WEIKAV",
+  "model": "NUT108",
+  "displayName": "NUT108 · USB 有线",
+  "vid": 13357,
+  "pid": 58544,
+  "transport": "usb",
+  "image": null,
+  "via": true,
+  "viaKey": "13357_58544",
+  "keyCount": 109,
+  "capabilities": {
+   "battery": false,
+   "lighting": true,
+   "keymap": true,
+   "macros": false,
+   "advancedKeys": false
+  },
+  "status": "ready"
+ },
+ {
+  "id": "weikav-nut108-via-24g",
+  "brand": "WEIKAV",
+  "model": "NUT108",
+  "displayName": "NUT108 · 2.4G 无线",
+  "vid": 13357,
+  "pid": 58708,
+  "transport": "24g",
+  "image": null,
+  "via": true,
+  "viaKey": "13357_58708",
+  "keyCount": 109,
+  "capabilities": {
+   "battery": false,
+   "lighting": true,
+   "keymap": true,
+   "macros": false,
+   "advancedKeys": false
+  },
+  "status": "ready"
  }
 ];

@@ -1,7 +1,9 @@
 // 应用控制器：状态、设备连接、设置持久化、视图路由
 import { BatteryManager } from './core/battery-manager.js';
 import { KeyboardSession, NOTIFY, activeProfileIndex, maxProfilesOf } from './core/keyboard-session.js';
-import { DemoHidDevice } from './core/demo-device.js';
+import { ViaSession, pickViaHid, isViaHid } from './core/via-session.js';
+import { VIA_KEYBOARDS } from './data/via-keyboards.js';
+import { DemoHidDevice, DemoViaHidDevice } from './core/demo-device.js';
 import { createDesktopBridge } from './core/desktop-bridge.js';
 import { InputStatsManager } from './core/input-stats.js';
 import { initColorwayModal } from './core/colorway-modal.js';
@@ -12,7 +14,9 @@ import { RESERVED_DEVICES } from './data/reserved-devices.js';
 import { ICONS, esc, initToast, toast, fmtRemain, fmtRemainShort } from './core/ui.js';
 import { DashboardView } from './views/dashboard.js';
 import { LightingView } from './views/lighting.js';
+import { ViaLightingView } from './views/via-lighting.js';
 import { KeymapView } from './views/keymap.js';
+import { ViaKeymapView } from './views/via-keymap.js';
 import { MacroView } from './views/macro.js';
 import { AdvancedView } from './views/advanced.js';
 import { DeviceView } from './views/device.js';
@@ -372,10 +376,15 @@ class App {
         seen.add(k);
         filters.push({ vendorId: p.vid, productId: p.pid });
       }
+      // QMK VIA 设备（NUT65 一代 / NUT108 等）：官方专驱同样只按 raw HID 用法过滤，
+      // 不限 VID/PID——让未收录的 VIA 型号也能出现在选择器中并给出明确提示
+      filters.push({ usagePage: 0xff60, usage: 0x61 });
       const picked = await navigator.hid.requestDevice({ filters });
       if (!picked.length) return;
       const ranked = rankHids(picked);
-      if (!profilesForHid(ranked[0]).length) {
+      const top = ranked[0];
+      const viaOnly = profilesForHid(top).length === 0 && isViaHid(top);
+      if (!profilesForHid(top).length && !viaOnly) {
         toast('warn', '该设备的 VID/PID 尚未收录，可在「设置 › 设备管理」查看如何扩展');
         return;
       }
@@ -389,6 +398,8 @@ class App {
       }
       if (connected) {
         if (this.state.device) toast('ok', `已连接 ${this.state.device.profile.displayName}`);
+      } else if (viaOnly) {
+        toast('warn', '该设备为 QMK VIA 键盘但型号未收录，暂不支持驱动管理');
       } else {
         toast('warn', `打开设备失败：${this._autoConnectLastError || '读取设备信息失败'}`);
       }
@@ -447,7 +458,7 @@ class App {
 
   async startDemo(profileId = 'weikav-nut75-usb') {
     const profile = DEVICE_PROFILES.find((p) => p.id === profileId) || DEVICE_PROFILES[0];
-    const demoDevice = new DemoHidDevice(profile);
+    const demoDevice = profile.via ? new DemoViaHidDevice(profile) : new DemoHidDevice(profile);
     await this._attach({ hidDevice: demoDevice, profile, transport: profile.transport === '24g' ? '24g' : 'usb', demo: true });
   }
 
@@ -456,10 +467,25 @@ class App {
     this.state.connecting = true;
     this.state.profileSwitching = false;
     this.patchShellLive();
-    const session = new KeyboardSession(hidDevice);
+    // VIA 设备（NUT65 一代 / NUT108）：同一 VID/PID 也会出现多个接口，选 raw HID(0xFF60/0x61) 接口通信
+    const via = !!profile.via;
+    const session = via ? new ViaSession(pickViaHid([hidDevice])[0] || hidDevice) : new KeyboardSession(hidDevice);
     try {
-      const info = await session.getDeviceInfo();
-      const dev = { session, profile, hidDevice, transport, demo, info };
+      let info;
+      if (via) {
+        await session.open();
+        const viaDef = VIA_KEYBOARDS[profile.viaKey];
+        info = {
+          productName: hidDevice.productName || profile.model,
+          viaProtocol: session.protocolVersion,
+          layerCount: session.layerCount,
+          viaKey: profile.viaKey,
+          matrix: viaDef?.matrix || null,
+        };
+      } else {
+        info = await session.getDeviceInfo();
+      }
+      const dev = { session, profile, hidDevice, transport, demo, info, via };
       this.state.device = dev;
       this.state.effect = null;
       this.state.keymap = null;
@@ -468,12 +494,15 @@ class App {
       this.state.lastLightMode = 0;
       const list = profilesForHid(hidDevice);
       this.state.ambiguous = list.length > 1 ? list : [];
-      // 设备按键 / 快捷键切换板载配置时上报 0xFA / 0x04，自动同步界面状态
-      this._profileNotifyOff?.();
-      this._profileNotifyOff = session.onNotify((msg) => {
-        if (msg?.type === NOTIFY.PROFILE) this._onProfileNotify(dev, msg);
-      });
-      this.battery.attach(session, profile);
+      if (!via) {
+        // 设备按键 / 快捷键切换板载配置时上报 0xFA / 0x04，自动同步界面状态（VIA 设备无此机制）
+        this._profileNotifyOff?.();
+        this._profileNotifyOff = session.onNotify((msg) => {
+          if (msg?.type === NOTIFY.PROFILE) this._onProfileNotify(dev, msg);
+        });
+      }
+      if (profile.capabilities?.battery) this.battery.attach(session, profile);
+      else this.battery.detach();
       const bootView = new URLSearchParams(location.search).get('view');
       this.state.view = bootView && VIEWS.some((v) => v.id === bootView) ? bootView : 'dashboard';
       location.hash = `#/${this.state.view}`;
@@ -484,7 +513,8 @@ class App {
       this._lastAttachError = err;
       this._profileNotifyOff?.();
       this._profileNotifyOff = null;
-      session.dispose();
+      if (via) { try { await session.close(); } catch { /* ignore */ } }
+      else session.dispose();
       try { if (!demo) await hidDevice.close(); } catch { /* ignore */ }
       if (!demo) {
         if (silent) console.warn('[attach] 读取设备信息失败', err);
@@ -656,7 +686,8 @@ class App {
     this._profileNotifyOff?.();
     this._profileNotifyOff = null;
     this.battery.detach();
-    try { dev.session.dispose(); } catch { /* ignore */ }
+    if (dev.via) { try { await dev.session.close(); } catch { /* ignore */ } }
+    else { try { dev.session.dispose(); } catch { /* ignore */ } }
     try {
       if (dev.demo) dev.hidDevice.destroy();
       else if (dev.hidDevice.opened) await dev.hidDevice.close();
@@ -748,15 +779,28 @@ class App {
     return v;
   }
 
+  /** 按设备协议分派视图：VIA 设备用独立实现，不支持的页回落概览 */
+  viewForDevice() {
+    const view = this.currentView();
+    const dev = this.state.device;
+    if (!dev?.via) return view;
+    if (view.id === 'keymap') return ViaKeymapView;
+    if (view.id === 'lighting') return ViaLightingView;
+    if (['macro', 'advanced', 'profiles', 'device'].includes(view.id)) {
+      this.state.view = 'dashboard';
+      location.hash = '#/dashboard';
+      return DashboardView;
+    }
+    return view;
+  }
+
   render() {
     // 清理上一个视图的订阅
     for (const fn of this.viewCleanups) {
       try { fn(); } catch { /* ignore */ }
     }
-    this.viewCleanups = [];
-
-    this.renderShell();
-    const view = this.currentView();
+    this.viewCleanups = [];    this.renderShell();
+    const view = this.viewForDevice();
     const host = document.getElementById('view');
     host.scrollTop = 0;
     const ctx = {
@@ -777,7 +821,10 @@ class App {
   renderShell() {
     const dev = this.state.device;
     const b = this.state.battery;
-    const nav = VIEWS.map((v) => {
+    // VIA 设备：宏 / 高级键 / 板载配置 / 设备设置不支持，导航直接隐藏
+    const VIEWS_HIDDEN_VIA = ['macro', 'advanced', 'profiles', 'device'];
+    const navViews = dev?.via ? VIEWS.filter((v) => !VIEWS_HIDDEN_VIA.includes(v.id)) : VIEWS;
+    const nav = navViews.map((v) => {
       const active = dev && this.state.view === v.id ? 'active' : '';
       const disabled = v.needsDevice && !dev ? 'disabled' : '';
       return `<button class="nav-item ${active} ${disabled}" data-nav="${v.id}" ${disabled ? 'disabled' : ''}>

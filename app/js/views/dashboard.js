@@ -120,8 +120,9 @@ export const DashboardView = {
     const cws = app.colorwayList(p);
     const skin = app.skinOf(p);
     const activeCw = skin.colorway;
-    const profMax = maxProfilesOf(info);
-    const profCur = activeProfileIndex(info);
+    // VIA 设备无板载配置概念，maxProfilesOf 依赖私有协议 info 字段，避免无效计算
+    const profMax = dev.via ? 0 : maxProfilesOf(info);
+    const profCur = dev.via ? 0 : activeProfileIndex(info);
     const profLabel = app.profileName(profCur, p.model);
     const profCustom = profLabel !== `配置 ${profCur + 1}` ? profLabel : '';
     // 部分固件（如 VEGA108 2.4G）把工作模式字节误报为蓝牙，而收录型号均无蓝牙：
@@ -191,10 +192,12 @@ export const DashboardView = {
           <section class="panel battery-card">
             <div class="panel-head compact">
               <h3>${ICONS.battery}<span>电量</span></h3>
+              ${p.capabilities?.battery ? `
               <button class="btn ghost xs" data-action="refresh-battery" ${b.polling ? 'disabled' : ''}>
                 ${ICONS.refresh}<span>${b.polling ? '读取中…' : '立即刷新'}</span>
-              </button>
+              </button>` : ''}
             </div>
+            ${p.capabilities?.battery ? `
             <div class="battery-main">
               <div class="ring-wrap ${levelClass(b.percent, b.charging)}">
                 ${ringHtml(b.percent, b.charging)}
@@ -213,13 +216,41 @@ export const DashboardView = {
                   <button class="link" data-jump="settings">调整电量刷新策略 ${ICONS.arrowRight}</button>
                 </div>
               </div>
-            </div>
+            </div>` : `
+            <div class="battery-main battery-na">
+              <p class="muted">${dev.via ? 'VIA 协议（QMK）未提供电量读取命令，固件也不上报电池信息，故不支持电量显示。' : '该型号暂不支持电量读取。'}</p>
+            </div>`}
           </section>
         </div>
 
         ${inputPanelHtml(app)}
 
         <div class="stat-grid">
+          ${dev.via ? `
+          <div class="stat">
+            <span class="stat-ico">${ICONS.chip}</span>
+            <span class="stat-k">VIA 协议版本</span>
+            <strong class="stat-v">0x${(info.viaProtocol || 0).toString(16).toUpperCase().padStart(4, '0')}</strong>
+            <span class="stat-h">QMK VIA raw HID · 固件 ${esc(info.productName || p.model)}</span>
+          </div>
+          <div class="stat">
+            <span class="stat-ico">${ICONS.sliders}</span>
+            <span class="stat-k">键位层数</span>
+            <strong class="stat-v">${info.layerCount ?? '—'} 层</strong>
+            <span class="stat-h">矩阵 ${info.matrix ? `${info.matrix.rows}×${info.matrix.cols}` : '—'} · 改键页可分层编辑</span>
+          </div>
+          <div class="stat">
+            <span class="stat-ico">${ICONS.plug}</span>
+            <span class="stat-k">工作模式</span>
+            <strong class="stat-v">${esc(workLabel)}</strong>
+            <span class="stat-h">由连接方式判定</span>
+          </div>
+          <div class="stat">
+            <span class="stat-ico">${ICONS.light}</span>
+            <span class="stat-k">灯效指令集</span>
+            <strong class="stat-v">QMK RGB</strong>
+            <span class="stat-h">qmk_rgblight · VIA 标准</span>
+          </div>` : `
           <div class="stat">
             <span class="stat-ico">${ICONS.chip}</span>
             <span class="stat-k">固件版本</span>
@@ -243,25 +274,26 @@ export const DashboardView = {
             <span class="stat-k">灯效指令集</span>
             <strong class="stat-v">V${info.lightingVersion ?? '—'}</strong>
             <span class="stat-h">驱动据此自动适配灯效数据格式</span>
-          </div>
+          </div>`}
         </div>
 
         <div class="quick-grid">
           <button class="quick" data-jump="lighting">
             <span class="quick-ico">${ICONS.light}</span>
-            <span class="quick-t"><strong>灯效调节</strong><span>32 种灯效 · 亮度 / 速度 / 颜色</span></span>
+            <span class="quick-t"><strong>灯效调节</strong><span>${dev.via ? 'QMK RGB 灯效 · 颜色 / 亮度 / 速度' : '32 种灯效 · 亮度 / 速度 / 颜色'}</span></span>
             ${ICONS.arrowRight}
           </button>
           <button class="quick" data-jump="keymap">
             <span class="quick-ico">${ICONS.keyboard}</span>
-            <span class="quick-t"><strong>按键改键</strong><span>可视化布局 · 重映射后写入设备</span></span>
+            <span class="quick-t"><strong>按键改键</strong><span>${dev.via ? 'VIA 分层键位 · 点选即改' : '可视化布局 · 重映射后写入设备'}</span></span>
             ${ICONS.arrowRight}
           </button>
+          ${p.capabilities?.battery ? `
           <button class="quick" data-jump="settings">
             <span class="quick-ico">${ICONS.battery}</span>
             <span class="quick-t"><strong>电量策略</strong><span>${settings.paused ? '轮询已暂停' : `每 ${fmtPollSec(settings.pollSec)}轮询`} · 低电量阈值 ${settings.lowThreshold}%</span></span>
             ${ICONS.arrowRight}
-          </button>
+          </button>` : ''}
         </div>
 
         <section class="panel strategy-panel">

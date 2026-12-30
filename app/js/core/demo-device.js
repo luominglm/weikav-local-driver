@@ -410,3 +410,198 @@ export class DemoHidDevice {
     clearInterval(this._tickHandle);
   }
 }
+
+/* ============================================================
+ * VIA 虚拟键盘（NUT65 一代 / NUT108 体验模式）
+ * 模拟 QMK VIA raw HID（usagePage 0xFF60 / usage 0x61）设备：
+ * sendReport(0, 32B payload) 收命令（payload[0] = 命令 id），
+ * 以 inputreport 事件回 32 字节响应，与 ViaSession 走同一条协议路径。
+ * ============================================================ */
+import { VIA_KEYBOARDS } from '../data/via-keyboards.js';
+
+export class DemoViaHidDevice {
+  constructor(profile) {
+    this.profile = profile;
+    this.vendorId = profile.vid;
+    this.productId = profile.pid;
+    this.productName = `WEIKAV ${profile.model} (体验)`;
+    this.opened = true;
+    this.collections = [{ usagePage: 0xff60, usage: 0x61, outputReports: [{ items: [{ reportCount: 32 }] }] }];
+    this._listeners = new Map();
+    this._destroyed = false;
+    const def = VIA_KEYBOARDS[profile.viaKey] || { matrix: { rows: 6, cols: 15 } };
+    this._rows = def.matrix?.rows || 6;
+    this._cols = def.matrix?.cols || 15;
+    this._layers = 4;
+    // 默认键表：按布局 value 推断基本键码（映射不上的填 KC_NO）
+    const n = this._rows * this._cols;
+    this._keymap = Array.from({ length: this._layers }, () => new Uint16Array(n));
+    if (def.layouts) {
+      const seen = new Set();
+      for (const k of def.layouts.keys) {
+        const gk = `${k.x}|${k.y}`;
+        if (seen.has(gk)) continue;
+        seen.add(gk);
+        this._keymap[0][k.row * this._cols + k.col] = defaultKcOf(k.value);
+      }
+    }
+    this._rgb = { mode: 9, brightness: 144, speed: 153, hue: 85, sat: 200 }; // 与私有协议 demo 相近的初始观感
+  }
+
+  /* ---------- HIDDevice 兼容接口 ---------- */
+  addEventListener(type, fn) {
+    if (!this._listeners.has(type)) this._listeners.set(type, new Set());
+    this._listeners.get(type).add(fn);
+  }
+  removeEventListener(type, fn) {
+    this._listeners.get(type)?.delete(fn);
+  }
+  async open() { this.opened = true; }
+  async close() { this.opened = false; }
+  async forget() {}
+  destroy() { this._destroyed = true; }
+
+  async sendReport(_reportId, packet) {
+    if (this._destroyed) throw new Error('设备已断开');
+    const cmd = packet[0];
+    const d = packet;
+    const resp = new Uint8Array(32);
+    const U16 = (v, i) => { resp[i] = (v >> 8) & 0xff; resp[i + 1] = v & 0xff; };
+    switch (cmd) {
+      case 0x01: // get_protocol_version → resp[1]=0x09 minor, resp[2]=0x00 major
+        resp[1] = 0x09; resp[2] = 0x00;
+        break;
+      case 0x02: { // get_keyboard_value
+        const id = d[1];
+        if (id === 0x01) U16(0x0001, 2); // layer_state
+        else if (id === 0x02) resp[2] = 0x00; // default_layer
+        break;
+      }
+      case 0x03: // set_keyboard_value：忽略
+        break;
+      case 0x04: { // keymap get key
+        const [layer, row, col] = [d[1], d[2], d[3]];
+        const kc = this._keymap[layer]?.[row * this._cols + col] ?? 0;
+        resp[4] = (kc >> 8) & 0xff; resp[5] = kc & 0xff;
+        break;
+      }
+      case 0x05: { // keymap set key
+        const [layer, row, col] = [d[1], d[2], d[3]];
+        if (this._keymap[layer]) this._keymap[layer][row * this._cols + col] = (d[4] << 8) | d[5];
+        Object.assign(resp, d.subarray(0, 6));
+        break;
+      }
+      case 0x07: // custom set（灯效 / 睡眠）
+        this._customSet(d);
+        Object.assign(resp, d.subarray(0, 6));
+        break;
+      case 0x08: // custom get
+        resp[1] = d[1]; resp[2] = d[2]; resp[3] = d[3];
+        this._customGet(d, resp);
+        break;
+      case 0x09: // custom save：忽略
+        break;
+      case 0x0c: // macro get count
+        resp[1] = 0;
+        break;
+      case 0x11: // layer count
+        resp[1] = this._layers;
+        break;
+      case 0x12: { // keymap get buffer [offHi, offLo, len]
+        const off = (d[1] << 8) | d[2];
+        const len = d[3];
+        const flat = new Uint16Array(this._layers * this._rows * this._cols);
+        for (let l = 0; l < this._layers; l++) flat.set(this._keymap[l], l * this._rows * this._cols);
+        for (let i = 0; i < len; i++) resp[3 + i] = (flat[(off + i) >> 1] >> ((off + i) & 1 ? 0 : 8)) & 0xff;
+        break;
+      }
+      case 0x13: { // keymap set buffer
+        const off = (d[1] << 8) | d[2];
+        const len = d[3];
+        const lsz = this._rows * this._cols;
+        for (let i = 0; i < len; i++) {
+          const idx = (off + i) >> 1;
+          const layer = Math.floor(idx / lsz);
+          const within = idx % lsz;
+          if (!this._keymap[layer]) continue;
+          if ((off + i) & 1) this._keymap[layer][within] = (this._keymap[layer][within] & 0xff00) | d[4 + i];
+          else this._keymap[layer][within] = (this._keymap[layer][within] & 0x00ff) | (d[4 + i] << 8);
+        }
+        break;
+      }
+      default:
+        resp[0] = cmd; // 未实现命令原样回显，避免会话层卡死
+        break;
+    }
+    this._emit(resp);
+    return true;
+  }
+
+  _customSet(d) {
+    // [0x07, channel, valueId, ...v]；官方 SDK 语义：[3,1]亮度 [3,2]效果 [3,3]速度 [12/13,h,s]颜色 [0,1]睡眠
+    if (d[1] === 3) {
+      if (d[2] === 1) this._rgb.brightness = d[3];
+      else if (d[2] === 2) this._rgb.mode = d[3];
+      else if (d[2] === 3) this._rgb.speed = d[3];
+      else if (d[2] === 4) { this._rgb.hue = d[3]; this._rgb.sat = d[4]; }
+    } else if (d[1] === 12) { this._rgb.hue = d[2]; this._rgb.sat = d[3]; }
+    else if (d[1] === 13) { this._rgb.hue2 = d[2]; this._rgb.sat2 = d[3]; }
+  }
+
+  _customGet(d, resp) {
+    const ids = [d[1], d[2], d[3]];
+    if (ids[0] === 3) {
+      if (ids[1] === 1) resp[3] = this._rgb.brightness;
+      else if (ids[1] === 3) resp[3] = this._rgb.speed;
+    } else if (ids[0] === 10) resp[2] = this._rgb.mode;
+    else if (ids[0] === 12) { resp[2] = this._rgb.hue; resp[3] = this._rgb.sat; }
+    else if (ids[0] === 13) { resp[2] = this._rgb.hue2 ?? 0; resp[3] = this._rgb.sat2 ?? 0; }
+    else if (ids[0] === 0 && ids[1] === 1) resp[3] = 30; // 睡眠 30 分钟
+    else if (ids[0] === 0 && ids[1] === 3) { /* per-key RGB：占位 */ }
+  }
+
+  _emit(resp) {
+    // 延迟回包：真实设备异步应答，调用方（ViaSession）在 sendReport 之后才注册 inputreport 监听
+    setTimeout(() => {
+      const ev = { data: resp.slice() };
+      for (const fn of this._listeners.get('inputreport') || []) {
+        try { fn(ev); } catch { /* ignore */ }
+      }
+    }, 30);
+  }
+}
+
+/** 布局键帽字符串 → 基本键码（仅用于 demo 初始键表，覆盖常用键帽） */
+function defaultKcOf(value) {
+  if (!value) return 0;
+  const v = String(value).trim();
+  if (v.length === 1) {
+    const up = v.toUpperCase();
+    if (up >= 'A' && up <= 'Z') return 0x04 + (up.charCodeAt(0) - 65);
+  }
+  const MAP = {
+    Esc: 0x29, Enter: 0x28, Bksp: 0x2a, Tab: 0x2b, Space: 0x2c, CAPS: 0x39,
+    Ins: 0x49, Home: 0x4a, PgUp: 0x4b, Del: 0x4c, End: 0x4d, PgDn: 0x4e,
+    '↑': 0x52, '←': 0x50, '↓': 0x51, '→': 0x4f,
+    LCTL: 0xe0, LWin: 0xe3, LAlt: 0xe2, RCtl: 0xe4, RApp: 0xe7, RAlt: 0xe6, FN: 0, RCtl2: 0xe4,
+  };
+  if (MAP[v] !== undefined) return MAP[v];
+  const fm = v.match(/^F(\d{1,2})$/);
+  if (fm) {
+    const f = +fm[1];
+    return f <= 12 ? 0x3a + f - 1 : 0x68 + f - 13;
+  }
+  const nm = v.match(/^[!@#$%^&*)(0]?(10|[0-9])$/);
+  if (nm) {
+    const digit = nm[1] === '0' ? 0 : +nm[1];
+    return 0x1e + (digit >= 1 && digit <= 9 ? digit - 1 : 9);
+  }
+  const nkp = v.match(/^Num ?(.+)$/);
+  if (nkp) {
+    const npMap = { '/': 0x53, '*': 0x54, '-': 0x55, '+': 0x56, Ent: 0x57, '.': 0x62, Enter: 0x57 };
+    const tail = nkp[1];
+    if (/^[0-9]$/.test(tail)) return 0x61 + (tail === '0' ? 0 : 10 - +tail);
+    if (npMap[tail] !== undefined) return npMap[tail];
+  }
+  return 0;
+}
