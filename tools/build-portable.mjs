@@ -162,7 +162,8 @@ Section
   InitPluginsDir
   StrCpy $INSTDIR "$LOCALAPPDATA\\WEIKAV Local Driver\\app-\${APP_VER}"
 
-  IfFileExists "$INSTDIR\\.extracted" 0 doExtract
+  ; 解压标记带版本号：同版本重打包后标记名变化，自动重新解压，避免复用旧内容
+  IfFileExists "$INSTDIR\\.extracted-\${APP_VER}" 0 doExtract
   IfFileExists "$INSTDIR\\\${APP_EXE}" launch 0
 
   doExtract:
@@ -173,7 +174,7 @@ Section
     Nsis7z::Extract "$PLUGINSDIR\\app.7z"
     Delete "$PLUGINSDIR\\app.7z"
     IfFileExists "$INSTDIR\\\${APP_EXE}" 0 extractFail
-    FileOpen $0 "$INSTDIR\\.extracted" w
+    FileOpen $0 "$INSTDIR\\.extracted-\${APP_VER}" w
     FileWrite $0 "\${APP_VER}"
     FileClose $0
     Goto launch
