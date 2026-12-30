@@ -9,14 +9,14 @@ const OUT = 'C:/Users/ming.luo/WorkBuddy/2026-12-25-14-27-53/weikav-local-driver
 
 // [源文件, 输出相对路径, x, y, w, h|null(整图), 目标宽]
 const jobs = [
-  // NUT108 官网七色变体图（1000x1000 官方渲染）
-  ['n108o-black.jpg', 'nut108/nut108-01.jpg', 0, 0, null, 800],
-  ['n108o-silver.jpg', 'nut108/nut108-02.jpg', 0, 0, null, 800],
-  ['n108o-red.jpg', 'nut108/nut108-03.jpg', 0, 0, null, 800],
-  ['n108o-teal.jpg', 'nut108/nut108-04.jpg', 0, 0, null, 800],
-  ['n108o-gold.jpg', 'nut108/nut108-05.jpg', 0, 0, null, 800],
-  ['n108o-white.jpg', 'nut108/nut108-06.jpg', 0, 0, null, 800],
-  ['n108o-pink.png', 'nut108/nut108-07.jpg', 0, 0, null, 800],
+  // NUT108 七色成品图（ozokeyboards 官方素材，1500x1500 黑底带键帽渲染；金色为银色 sepia 色调偏移合成）
+  ['n108c-black.png', 'nut108/nut108-01.jpg', 0, 500, [1500, 580], 900],
+  ['n108c-silver.png', 'nut108/nut108-02.jpg', 0, 500, [1500, 580], 900],
+  ['n108c-red.png', 'nut108/nut108-03.jpg', 0, 500, [1500, 580], 900],
+  ['n108c-teal.png', 'nut108/nut108-04.jpg', 0, 500, [1500, 580], 900],
+  ['n108c-gold.png', 'nut108/nut108-05.jpg', 0, 500, [1500, 580], 900],
+  ['n108c-white.png', 'nut108/nut108-06.jpg', 0, 500, [1500, 580], 900],
+  ['n108c-pink.png', 'nut108/nut108-07.jpg', 0, 500, [1500, 580], 900],
   // MAX102 官网配色渲染图（731x1024，统一构图：键盘+上盖居中偏下，裁横版特写）
   ['m102c-black.jpg', 'max102/max102-01.jpg', 15, 375, [710, 470], 900],
   ['m102c-silver.jpg', 'max102/max102-02.jpg', 15, 375, [710, 470], 900],
