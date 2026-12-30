@@ -108,7 +108,8 @@ export class InputStatsManager {
     this._dirty = false;
     this._lastDay = dayKey(this.now());
 
-    this._onPageKeyDown = () => { this.add(1); };
+    // e.repeat：按住不放时系统自动补发的 keydown，不计入（一次按下只算一次敲击）
+    this._onPageKeyDown = (e) => { if (!e || !e.repeat) this.add(1); };
     this._onPageHide = () => this.flush();
 
     if (this.native) {

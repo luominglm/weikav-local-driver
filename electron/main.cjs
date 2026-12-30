@@ -345,6 +345,9 @@ let inputHookUnavailable = false;
 let inputHookError = '';
 let inputPending = 0;
 let inputFlushTimer = null;
+// 按住不放时系统会持续发 keydown（自动重复），用按下中的键码集合去重：
+// 同一键码只在"按下"那一刻计 1 次，收到 keyup 后才允许再次计数
+const pressedKeys = new Set();
 
 function sendToRenderer(channel, payload) {
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -376,10 +379,20 @@ function loadInputHook() {
     const mod = require('uiohook-napi');
     const hook = mod?.uIOhook;
     if (!hook || typeof hook.start !== 'function') throw new Error('uiohook-napi 模块不可用');
-    hook.on('keydown', () => {
+    hook.on('keydown', (e) => {
       if (!inputHookRunning) return;
+      // 过滤按住不放的自动重复：同一键码未松开前不再计数
+      const kc = e?.keycode;
+      if (typeof kc === 'number') {
+        if (pressedKeys.has(kc)) return;
+        pressedKeys.add(kc);
+      }
       inputPending += 1;
       scheduleInputFlush();
+    });
+    hook.on('keyup', (e) => {
+      const kc = e?.keycode;
+      if (typeof kc === 'number') pressedKeys.delete(kc);
     });
     inputHook = hook;
     inputHookUnavailable = false;
@@ -427,6 +440,7 @@ function setInputStatsEnabled(enabled) {
 
 function stopInputHook() {
   inputHookRunning = false;
+  pressedKeys.clear();
   if (inputFlushTimer) {
     clearTimeout(inputFlushTimer);
     inputFlushTimer = null;
