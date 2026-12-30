@@ -54,7 +54,7 @@ export function initColorwayModal(app) {
         <div class="style-head-t">
           <span class="style-kicker">${ICONS.palette}<span>键盘配色</span></span>
           <h3>${esc(modelName)} 外观样式</h3>
-          <p>${list.length ? `取自维咖官网（weikavcn.com）的 ${list.length} 款官方配色，按默认外观同格式的顶视效果图重绘，点击即切换并在下次连接时保留` : '该型号暂未收录官网配色，仅展示官方默认效果图'}</p>
+          <p>${list.length ? `收录了 ${list.length} 款官方配色，点击即切换并在下次连接时保留` : '该型号暂未收录官网配色，仅展示官方默认效果图'}</p>
         </div>
         <button class="style-close" data-style-close type="button" aria-label="关闭">${ICONS.close}</button>
       </div>

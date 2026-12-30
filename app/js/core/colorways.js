@@ -8,6 +8,8 @@ const MODEL_FAMILY = {
   NUT87: 'nut87',
   NUT65V2: 'nut65',
   NUT65: 'nut65',
+  NUT108: 'nut108',
+  MAX102: 'max102',
 };
 
 export function colorwayFamily(model) {

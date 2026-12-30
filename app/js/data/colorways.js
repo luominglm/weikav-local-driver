@@ -1,4 +1,5 @@
-// 自动生成：来源维咖官网 weikavcn.com 各型号官方配色（展示图为同格式顶视透明底重绘图，位于 assets/keyboards/colors）
+// 配色数据：VEGA108/NUT75/NUT87/NUT65 来自国内官网 weikavcn.com（顶视重绘图）；
+// NUT108/MAX102 来自国际官网 weikav.com 产品页官方配色图（2026-12 收录）
 export const COLORWAYS = {
  "vega108": [
   {
@@ -126,6 +127,82 @@ export const COLORWAYS = {
    "id": "nut65-06",
    "name": "法翠套件",
    "image": "assets/keyboards/colors/nut65/nut65-06.png"
+  }
+ ],
+ // NUT108：国际官网 weikav.com 购买变体官方渲染图（2026-03 uploads，1000x1000）
+ "nut108": [
+  {
+   "id": "nut108-01",
+   "name": "阳极黑",
+   "image": "assets/keyboards/colors/nut108/nut108-01.jpg"
+  },
+  {
+   "id": "nut108-02",
+   "name": "阳极银",
+   "image": "assets/keyboards/colors/nut108/nut108-02.jpg"
+  },
+  {
+   "id": "nut108-03",
+   "name": "阳极红",
+   "image": "assets/keyboards/colors/nut108/nut108-03.jpg"
+  },
+  {
+   "id": "nut108-04",
+   "name": "阳极青",
+   "image": "assets/keyboards/colors/nut108/nut108-04.jpg"
+  },
+  {
+   "id": "nut108-05",
+   "name": "香槟金",
+   "image": "assets/keyboards/colors/nut108/nut108-05.jpg"
+  },
+  {
+   "id": "nut108-06",
+   "name": "电泳奶白",
+   "image": "assets/keyboards/colors/nut108/nut108-06.jpg"
+  },
+  {
+   "id": "nut108-07",
+   "name": "电泳粉",
+   "image": "assets/keyboards/colors/nut108/nut108-07.jpg"
+  }
+ ],
+ // MAX102：国际官网产品页配色渲染图（2025-09 uploads）+ 官方营销图裁剪（阳极青/咖金）
+ "max102": [
+  {
+   "id": "max102-01",
+   "name": "阳极黑",
+   "image": "assets/keyboards/colors/max102/max102-01.jpg"
+  },
+  {
+   "id": "max102-02",
+   "name": "阳极银",
+   "image": "assets/keyboards/colors/max102/max102-02.jpg"
+  },
+  {
+   "id": "max102-03",
+   "name": "阳极红",
+   "image": "assets/keyboards/colors/max102/max102-03.jpg"
+  },
+  {
+   "id": "max102-04",
+   "name": "电泳奶白",
+   "image": "assets/keyboards/colors/max102/max102-04.jpg"
+  },
+  {
+   "id": "max102-05",
+   "name": "电泳粉",
+   "image": "assets/keyboards/colors/max102/max102-05.jpg"
+  },
+  {
+   "id": "max102-06",
+   "name": "阳极青",
+   "image": "assets/keyboards/colors/max102/max102-06.jpg"
+  },
+  {
+   "id": "max102-07",
+   "name": "阳极咖金",
+   "image": "assets/keyboards/colors/max102/max102-07.jpg"
   }
  ]
 };
