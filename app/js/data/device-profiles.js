@@ -5968,5 +5968,51 @@ export const DEVICE_PROFILES = [
    "strategy": "viaWirelessBattery"
   },
   "status": "ready"
- }
+ },
+ // Lucky65 V3：QMK/VIA 方案（WB32FQ95，5x15 矩阵实际 6x15 定义、67 键带旋钮键位），官方专驱
+ // lucky65v3.hsgaming.cn 的 VIA 定义名 "le ku Lucky65 V3 3M"。专驱文件名 13357_58680（0xE538）；
+ // 社区逆向（github pablogl2002/qmk_keyboards lucky65/v3 recovery 文档）另见 0xE407 出厂批次。
+ // 2.4G/蓝牙 PID 官方未公布，未收录；VIA 协议无电量通道，capabilities.battery=false。
+ {
+ "id": "weikav-lucky65v3-via-usb",
+ "brand": "WEIKAV",
+ "model": "Lucky65 V3",
+ "displayName": "Lucky65 V3 · USB 有线",
+ "vid": 13357,
+ "pid": 58680,
+ "transport": "usb",
+ "image": "assets/keyboards/Lucky65V3.png",
+ "via": true,
+ "viaKey": "13357_58680",
+ "keyCount": 67,
+ "capabilities": {
+  "battery": false,
+  "lighting": true,
+  "keymap": true,
+  "macros": false,
+  "advancedKeys": false
+ },
+ "status": "ready"
+},
+ {
+ "id": "weikav-lucky65v3-via-usb-alt",
+ "brand": "WEIKAV",
+ "model": "Lucky65 V3",
+ "displayName": "Lucky65 V3 · USB 有线（早期批次）",
+ "vid": 13357,
+ "pid": 58375,
+ "transport": "usb",
+ "image": "assets/keyboards/Lucky65V3.png",
+ "via": true,
+ "viaKey": "13357_58680",
+ "keyCount": 67,
+ "capabilities": {
+  "battery": false,
+  "lighting": true,
+  "keymap": true,
+  "macros": false,
+  "advancedKeys": false
+ },
+ "status": "ready"
+}
 ];

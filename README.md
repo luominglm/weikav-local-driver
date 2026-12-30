@@ -4,7 +4,7 @@
 
 提供两种运行形态，界面与协议代码完全共用：
 
-- **桌面版 exe（推荐）**：`dist/WEIKAV-Local-Driver-1.4.7.exe`，Electron 打包的便携程序，双击即用，**不需要安装 Node.js 或浏览器**；单文件 exe **首次启动**解压运行文件到 `%LOCALAPPDATA%\WEIKAV Local Driver\app-1.4.7`（1.4.2 起体积从 110MB 压缩到约 80MB——只保留中英文语言包并移除 WebGPU/软件渲染兜底组件，首次解压约 10 秒），**之后每次启动直接拉起**（约 1 秒）；窗口关闭后常驻系统托盘，**托盘图标直接显示剩余电量百分比**（高对比徽章样式）
+- **桌面版 exe（推荐）**：`dist/WEIKAV-Local-Driver-1.4.8.exe`，Electron 打包的便携程序，双击即用，**不需要安装 Node.js 或浏览器**；单文件 exe **首次启动**解压运行文件到 `%LOCALAPPDATA%\WEIKAV Local Driver\app-1.4.8`（1.4.2 起体积从 110MB 压缩到约 80MB——只保留中英文语言包并移除 WebGPU/软件渲染兜底组件，首次解压约 10 秒），**之后每次启动直接拉起**（约 1 秒）；窗口关闭后常驻系统托盘，**托盘图标直接显示剩余电量百分比**（高对比徽章样式）
 - **浏览器版**：`start.bat` / `node server.mjs`，自带 Node 静态服务（只监听 `127.0.0.1`），用 Edge / Chrome 打开
 
 其余特点：
@@ -18,7 +18,7 @@
 
 ### 方式 A：双击 exe（推荐，免安装）
 
-双击 `dist/WEIKAV-Local-Driver-1.4.7.exe`。程序启动后会打开主窗口，并在**系统托盘（任务栏右下角）显示剩余电量**：
+双击 `dist/WEIKAV-Local-Driver-1.4.8.exe`。程序启动后会打开主窗口，并在**系统托盘（任务栏右下角）显示剩余电量**：
 
 - 托盘图标为**圆角有色徽章 + 白色粗体电量数字**（两位数如 `86`、三位数自动缩字，浅色/深色任务栏都清晰）：绿色为正常、橙色 ≤ 35%、红色 ≤ 15%、蓝色为充电中；已连接但暂时读不到电量显示 `–`，未连接显示灰色 `W`
 - 鼠标悬停显示「型号 · 电量 86% · 电池供电 · 下次刷新约 52 秒后」
@@ -122,7 +122,7 @@ http://127.0.0.1:5188/?demo=weikav-nut75-usb
 
 ## 四、支持型号
 
-设备档案共 16 条：12 条私有协议（6 个型号 × USB / 2.4G，全部 `keyboardDeviceInfo` 电量策略，VID 均为 `0x0C45`）+ 4 条 **QMK VIA 协议**（v1.4.0 新增 NUT65/NUT108，v1.4.3 新增 MAX102）。
+设备档案共 18 条：12 条私有协议（6 个型号 × USB / 2.4G，全部 `keyboardDeviceInfo` 电量策略，VID 均为 `0x0C45`）+ 6 条 **QMK VIA 协议**（v1.4.0 新增 NUT65/NUT108，v1.4.3 新增 MAX102，v1.4.8 新增 Lucky65 V3）。
 
 | 型号 | 连接 | PID | 按键数 |
 | --- | --- | --- | --- |
@@ -133,7 +133,7 @@ http://127.0.0.1:5188/?demo=weikav-nut75-usb
 | MOX65 / NUT75 / NUT87 | USB | `0x880C` | 67 / 80 / 86 |
 | VEGA108 | USB | `0x8802` | 103 |
 
-**QMK VIA 协议型号**（VID `0x342D`，走 `via-session.js`，官方专驱为 weikavnut65/108/max102.hsgaming.cn）：
+**QMK VIA 协议型号**（VID `0x342D`，走 `via-session.js`，官方专驱为 weikavnut65/108/max102/lucky65v3.hsgaming.cn）：
 
 | 型号 | 连接 | PID | 按键数 | 支持功能 |
 | --- | --- | --- | --- | --- |
@@ -141,6 +141,10 @@ http://127.0.0.1:5188/?demo=weikav-nut75-usb
 | NUT108 | USB | `0xE4B0` (58544) | 109 | 同上 |
 | NUT108 | 2.4G | `0xE554` (58708) | 109 | 同上 |
 | MAX102 | USB / 2.4G | `0xE537` (58679) | 101 | 分层改键（4 层）、QMK RGB 灯效；**2.4G 模式支持电量读取**（私有 0x20 通道，有线模式固件不回报） |
+| Lucky65 V3 | USB | `0xE538` (58680) | 67 | 分层改键、QMK RGB 灯效（25 效果）、旋钮键位；带 15 个自定义键码（蓝牙切换 / 电量显示等） |
+| Lucky65 V3 | USB（早期批次） | `0xE407` (58375) | 67 | 同上（社区逆向确认的出厂固件 PID，做兼容收录） |
+
+> Lucky65 V3（官方专驱 lucky65v3.hsgaming.cn，VIA 定义名 "le ku Lucky65 V3 3M"）：QMK/VIA 三模套件，USB 有线模式可改键调灯效；2.4G / 蓝牙模式 PID 官方未公布暂未收录。VIA 协议无电量通道，电量页在连接该型号时自动隐藏。早期批次固件以 `0xE407` 枚举（github pablogl2002/qmk_keyboards lucky65/v3 逆向文档），已做兼容档案。
 
 > MAX102 的 USB 有线与 2.4G 接收器共用 PID `0xE537`（接收器产品名为 `MAX102-2.4G`，经官方 VIA JSON 与 BatteryHub / X-Battery 开源驱动交叉验证）；蓝牙模式 PID 官方未公布，且蓝牙 HID 通常不暴露 raw HID 接口，改键 / 灯效在蓝牙模式下本就不可用。NUT108 的 2.4G PID `0xE554` 已获开源电量驱动项目二次验证。
 
@@ -200,7 +204,7 @@ http://127.0.0.1:5188/?demo=weikav-nut75-usb
 
 ```
 weikav-local-driver/
-├─ dist/                         打包产物：WEIKAV-Local-Driver-1.4.7.exe（单文件便携版，首次解压后复用）
+├─ dist/                         打包产物：WEIKAV-Local-Driver-1.4.8.exe（单文件便携版，首次解压后复用）
 ├─ start.bat                     浏览器版双击启动（检查 Node → 启动服务 → 打开应用窗口）
 ├─ server.mjs                    浏览器版本机静态服务（127.0.0.1、端口自增、防目录穿越）
 ├─ package.json                  scripts: start / start:demo / electron / electron:demo / icon / data / dist；dependencies: uiohook-napi；含 electron-builder 配置（asarUnpack 解包原生模块）
@@ -307,5 +311,5 @@ WebHID 授权由 Chromium 自身保存（浏览器版由浏览器配置保存；
 - **输入统计边界**：桌面版只统计驱动运行（含隐藏在托盘）期间的按键，退出驱动或关闭统计开关后不计数；系统级钩子依赖 `uiohook-napi` 原生模块，部分安全软件可能拦截全局键盘钩子（被拦截时自动回退窗口内计数并在卡片标记，不会崩溃）；只在体验模式 + 本机桌面环境下验证过全局计数、开关启停、托盘隐藏计数与刷新持久化，未在开启第三方安全软件 / 多用户切换等环境逐一实测。浏览器版只统计当前标签页内按键。该功能不涉及设备协议，不会向键盘写入任何数据。
 - **未在全部 6 个实体型号上逐一实测；写入类操作（灯效、改键、高级键、宏、设备设置、关灯）建议先在体验模式确认流程，再对真机执行。回报率切换后键盘会重新枚举，界面可能短暂失联，需重新连接或重新插拔。**
 - WebHID 仅在 Chromium 系桌面浏览器可用；Firefox / Safari 不支持，页面会给出提示（桌面版内置 Chromium，不受此限制）。
-- exe 为未签名的便携包：首次运行可能被 SmartScreen 提示「已保护你的电脑」，点「更多信息 → 仍要运行」即可；首次启动需解压运行文件到 `%LOCALAPPDATA%\WEIKAV Local Driver\app-1.4.7`（约 10 秒），之后每次启动约 1 秒即可交互。
+- exe 为未签名的便携包：首次运行可能被 SmartScreen 提示「已保护你的电脑」，点「更多信息 → 仍要运行」即可；首次启动需解压运行文件到 `%LOCALAPPDATA%\WEIKAV Local Driver\app-1.4.8`（约 10 秒），之后每次启动约 1 秒即可交互。
 - **板载配置边界**：协议逆向自官方驱动 `SET_PROFILE (0x90)`（`[0xAA, 0x90, 序号]`，键盘配置位 1-based，响应 `[2]` 回显序号）与 `0xFA / 0x04` 通知，已在体验模式（3 个独立配置位快照）完整验证：切换后设备信息 / 当前位高亮同步、键表与灯效按配置位独立保存、快捷键通知自动同步、本地命名持久化与恢复默认、越界索引拒绝。**未在实体键盘上实测板载配置切换**；不同固件若 `currentProfile / maxProfile` 语义或快捷键切换通知不同，只需调整 `keyboard-session.js` 的 `activeProfileIndex / maxProfilesOf / setProfile`。配置位名称只保存在本机 localStorage，切换写入的是配置位序号，不会改写固件里的配置内容。
