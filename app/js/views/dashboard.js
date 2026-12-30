@@ -218,7 +218,9 @@ export const DashboardView = {
               </div>
             </div>` : `
             <div class="battery-main battery-na">
-              <p class="muted">${dev.via ? 'VIA 协议（QMK）未提供电量读取命令，固件也不上报电池信息，故不支持电量显示。' : '该型号暂不支持电量读取。'}</p>
+              <p class="muted">${dev.via ? (p.model === 'MAX102'
+                ? '有线模式下固件不回报电量；切换到 2.4G 无线模式（插上接收器）即可读取电量。'
+                : 'VIA 协议（QMK）未提供电量读取命令，固件也不上报电池信息，故不支持电量显示。') : '该型号暂不支持电量读取。'}</p>
             </div>`}
           </section>
         </div>

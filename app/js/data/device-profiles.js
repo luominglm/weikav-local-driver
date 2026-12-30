@@ -5940,5 +5940,33 @@ export const DEVICE_PROFILES = [
    "advancedKeys": false
   },
   "status": "ready"
+ },
+ // MAX102：官方专驱 weikavmax102.hsgaming.cn 懒加载映射 ./13357_58679.json（101 键/6x19 矩阵/25 灯效）。
+ // USB 有线与 2.4G 接收器共用 PID 0xE537（2.4G 接收器产品名 "MAX102-2.4G"，经 BatteryHub/X-Battery
+ // 开源驱动与官方 VIA JSON 三方交叉验证）；2.4G 模式支持私有 0x20 电量通道，有线模式固件不回报。
+ // 蓝牙模式的 PID 官方未公布（蓝牙 HID 一般不暴露 raw HID 接口，改键灯效本身也不可用）
+ {
+  "id": "weikav-max102-via-usb",
+  "brand": "WEIKAV",
+  "model": "MAX102",
+  "displayName": "MAX102 · USB 有线 / 2.4G 无线",
+  "vid": 13357,
+  "pid": 58679,
+  "transport": "usb",
+  "image": null,
+  "via": true,
+  "viaKey": "13357_58679",
+  "keyCount": 101,
+  "capabilities": {
+   "battery": true,
+   "lighting": true,
+   "keymap": true,
+   "macros": false,
+   "advancedKeys": false
+  },
+  "battery": {
+   "strategy": "viaWirelessBattery"
+  },
+  "status": "ready"
  }
 ];

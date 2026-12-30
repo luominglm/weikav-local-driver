@@ -424,7 +424,9 @@ export class DemoViaHidDevice {
     this.profile = profile;
     this.vendorId = profile.vid;
     this.productId = profile.pid;
-    this.productName = `WEIKAV ${profile.model} (体验)`;
+    this.productName = profile.model === 'MAX102'
+      ? 'WEIKAV MAX102-2.4G (体验)' // MAX102 的 2.4G 接收器产品名含 "-2.4G"，电量走 0x20 私有通道
+      : `WEIKAV ${profile.model} (体验)`;
     this.opened = true;
     this.collections = [{ usagePage: 0xff60, usage: 0x61, outputReports: [{ items: [{ reportCount: 32 }] }] }];
     this._listeners = new Map();
@@ -506,6 +508,9 @@ export class DemoViaHidDevice {
         break;
       case 0x11: // layer count
         resp[1] = this._layers;
+        break;
+      case 0x20: // 无线电量（MAX102 2.4G 私有通道）：resp = [0x20, 1, 0, 百分比]
+        resp[1] = 1; resp[2] = 0; resp[3] = 72;
         break;
       case 0x12: { // keymap get buffer [offHi, offLo, len]
         const off = (d[1] << 8) | d[2];

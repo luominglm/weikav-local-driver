@@ -501,7 +501,9 @@ class App {
           if (msg?.type === NOTIFY.PROFILE) this._onProfileNotify(dev, msg);
         });
       }
-      if (profile.capabilities?.battery) this.battery.attach(session, profile);
+      // VIA 电量走厂商私有 0x20 通道，仅 2.4G 接收器（产品名含 "-2.4G"）支持，有线模式不挂轮询
+      const viaBatteryOk = !via || /-2\.4G/i.test(hidDevice.productName || '');
+      if (profile.capabilities?.battery && viaBatteryOk) this.battery.attach(session, profile);
       else this.battery.detach();
       const bootView = new URLSearchParams(location.search).get('view');
       this.state.view = bootView && VIEWS.some((v) => v.id === bootView) ? bootView : 'dashboard';

@@ -89,6 +89,7 @@ export class BatteryManager {
    *  - keyboardDeviceInfo（默认）：读 GET_DEVICE_INFO，再按 infoOffset / chargeOffset 取字节
    *  - notify：依赖设备主动通知，低频兜底读取仅尝试解析，不支持时返回 null
    *  - custom：调用 profile.battery.read(session) 自定义函数
+   *  - viaWirelessBattery：VIA 键盘 2.4G 模式，走厂商私有 0x20 通道（via-session.getWirelessBattery）
    */
   async _readBattery() {
     const cfg = this.profile?.battery || {};
@@ -96,6 +97,10 @@ export class BatteryManager {
     if (strategy === 'custom' && typeof cfg.read === 'function') {
       const r = (await cfg.read(this.session)) || {};
       return { percent: r.percent ?? null, charging: !!r.charging };
+    }
+    if (strategy === 'viaWirelessBattery') {
+      const percent = await this.session.getWirelessBattery();
+      return { percent, charging: false };
     }
     const info = await this.session.getDeviceInfo();
     const infoOffset = cfg.infoOffset ?? 17;

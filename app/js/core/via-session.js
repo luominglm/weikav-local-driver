@@ -76,6 +76,11 @@ export class ViaSession {
     this.opened = false;
   }
 
+  /** VIA 协议无设备主动通知（0xFA/0x02 为私有协议机制），空实现以兼容 BatteryManager.attach */
+  onNotify(_fn) {
+    return () => {};
+  }
+
   /* ---------- 命令队列与收发 ---------- */
 
   /** 串行执行一条 VIA 命令，返回 32 字节响应（Uint8Array） */
@@ -261,6 +266,26 @@ export class ViaSession {
   /** 保存灯效到 EEPROM */
   async saveLighting() {
     await this.hidCommand(CMD.CUSTOM_SAVE, [3]);
+  }
+
+  /* ---------- 无线电量（厂商私有通道，与 VIA 命令共用同一 raw HID 接口） ---------- */
+
+  /**
+   * MAX102 2.4G 接收器电量：命令 0x20，payload = [0x20, 1, 0, …0×28, 校验和0x21]，
+   * 响应 [0x20, 1, 0, 百分比, …]，0 表示键盘未连接。
+   * 协议依据 BatteryHub / X-Battery 的 weikav_max102 驱动（2026-12-30 核实）。
+   * 仅 2.4G 模式（HID 产品名含 "-2.4G"）支持；有线模式固件语义未知，不查询。
+   */
+  async getWirelessBattery() {
+    if (!/-2\.4G/i.test(this.hid.productName || '')) {
+      throw new Error('无线电量查询仅支持 2.4G 模式');
+    }
+    const data = new Array(31).fill(0);
+    data[0] = 1;
+    data[30] = 0x21; // 累加校验和：0x20 + 0x01 = 0x21
+    const r = await this.hidCommand(0x20, data);
+    if (r[1] !== 1 || r[2] !== 0 || r[3] > 100) throw new Error('电量响应格式异常');
+    return r[3] === 0 ? null : r[3];
   }
 
   /* ---------- 设备设置（VIA 固件扩展） ---------- */
