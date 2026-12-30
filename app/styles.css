@@ -496,7 +496,7 @@ input[type="range"]::-webkit-slider-thumb {
   border-radius: 14px; padding: 8px;
   background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 16%, transparent), transparent 78%);
 }
-.device-art img { width: 100%; filter: drop-shadow(0 22px 22px rgba(0, 0, 0, .42)); transition: transform 360ms var(--tr); border-radius: 10px; }
+.device-art img { width: 100%; max-height: 220px; object-fit: contain; filter: drop-shadow(0 22px 22px rgba(0, 0, 0, .42)); transition: transform 360ms var(--tr); border-radius: 10px; }
 .device-hero:hover .device-art img { transform: translateY(-3px) scale(1.015); }
 .device-art:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
 .device-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
